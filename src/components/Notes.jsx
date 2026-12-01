@@ -1,67 +1,82 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import NoteCard from "./NoteCard.jsx";
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import NoteCard from './NoteCard.jsx'
 
-const API_URL = import.meta.env.VITE_API_URL;
+const API_URL = import.meta.env.VITE_API_URL
 
 function Notes() {
-  const [notes, setNotes] = useState([]);
+  const [notes, setNotes] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
   const [form, setForm] = useState(() => {
-    const saved = localStorage.getItem("draft");
-    return saved ? JSON.parse(saved) : { title: "", body: "" };
-  });
-  const [search, setSearch] = useState("");
-  const titleRef = useRef(null);
+    const saved = localStorage.getItem('draft')
+    return saved ? JSON.parse(saved) : { title: '', body: '' }
+  })
+  const [search, setSearch] = useState('')
+  const titleRef = useRef(null)
 
   useEffect(() => {
+    let ignore = false
+
     async function loadNotes() {
-      const res = await fetch(API_URL + "/notes");
-      const data = await res.json();
-      setNotes(data);
+      try {
+        const res = await fetch(API_URL + '/notes')
+        if (!res.ok) {
+          throw new Error('The server answered ' + res.status)
+        }
+        const data = await res.json()
+        if (!ignore) setNotes(data)
+      } catch (err) {
+        if (!ignore) setError(err.message)
+      }
+      if (!ignore) setLoading(false)
     }
 
-    loadNotes();
-  }, []);
+    loadNotes()
+    return () => {
+      ignore = true
+    }
+  }, [])
 
   useEffect(() => {
     const id = setTimeout(() => {
-      localStorage.setItem("draft", JSON.stringify(form));
-    }, 1000);
-    return () => clearTimeout(id);
-  }, [form]);
+      localStorage.setItem('draft', JSON.stringify(form))
+    }, 1000)
+    return () => clearTimeout(id)
+  }, [form])
 
   const filteredNotes = useMemo(() => {
     return notes.filter((note) =>
-      note.title.toLowerCase().includes(search.toLowerCase()),
-    );
-  }, [notes, search]);
+      note.title.toLowerCase().includes(search.toLowerCase())
+    )
+  }, [notes, search])
 
   function handleChange(event) {
-    const { name, value } = event.target;
-    setForm({ ...form, [name]: value });
+    const { name, value } = event.target
+    setForm({ ...form, [name]: value })
   }
 
   function handleSubmit(event) {
-    event.preventDefault();
+    event.preventDefault()
 
-    const title = form.title.trim();
-    const body = form.body.trim();
+    const title = form.title.trim()
+    const body = form.body.trim()
 
-    if (title === "" || body === "") {
-      return;
+    if (title === '' || body === '') {
+      return
     }
 
-    const newNote = { id: Date.now(), title, body };
-    setNotes([...notes, newNote]);
-    setForm({ title: "", body: "" });
-    titleRef.current.focus();
+    const newNote = { id: Date.now(), title, body }
+    setNotes([...notes, newNote])
+    setForm({ title: '', body: '' })
+    titleRef.current.focus()
   }
 
   const handleDelete = useCallback(
     (id) => {
-      setNotes(notes.filter((note) => note.id !== id));
+      setNotes(notes.filter((note) => note.id !== id))
     },
-    [notes],
-  );
+    [notes]
+  )
 
   return (
     <div className="grid min-h-screen grid-cols-[420px_1fr]">
@@ -71,9 +86,7 @@ function Notes() {
         </h1>
 
         <div>
-          <p className="mb-2 text-[13px] font-normal tracking-wide text-[#949494]">
-            SEARCH
-          </p>
+          <p className="mb-2 text-[13px] font-normal tracking-wide text-[#949494]">SEARCH</p>
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -83,9 +96,7 @@ function Notes() {
         </div>
 
         <form onSubmit={handleSubmit} className="grid gap-3">
-          <p className="text-[13px] font-normal tracking-wide text-[#949494]">
-            NEW NOTE
-          </p>
+          <p className="text-[13px] font-normal tracking-wide text-[#949494]">NEW NOTE</p>
           <input
             ref={titleRef}
             name="title"
@@ -129,12 +140,14 @@ function Notes() {
           ))}
         </ul>
 
-        {filteredNotes.length === 0 && (
+        {loading && <p className="text-lg text-[#949494]">Loading notes...</p>}
+        {error && <p className="text-lg text-[#b83f45]">{error}</p>}
+        {!loading && !error && filteredNotes.length === 0 && (
           <p className="text-lg text-[#949494]">No notes found</p>
         )}
       </section>
     </div>
-  );
+  )
 }
 
-export default Notes;
+export default Notes
