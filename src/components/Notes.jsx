@@ -27,12 +27,18 @@ function Notes() {
 
         const data = await res.json()
 
-        if (!ignore) setNotes(data)
+        if (!ignore) {
+          setNotes(data)
+        }
       } catch (err) {
-        if (!ignore) setError(err.message)
+        if (!ignore) {
+          setError(err.message)
+        }
       }
 
-      if (!ignore) setLoading(false)
+      if (!ignore) {
+        setLoading(false)
+      }
     }
 
     loadNotes()
@@ -94,10 +100,26 @@ function Notes() {
   }
 
   const handleDelete = useCallback(
-    (id) => {
-      setNotes(notes.filter((note) => note.id !== id))
+    async (id) => {
+      try {
+        const res = await fetch(API_URL + '/notes/' + id, {
+          method: 'DELETE',
+        })
+
+        if (!res.ok) {
+          throw new Error('The server answered ' + res.status)
+        }
+
+        setNotes((prevNotes) =>
+          prevNotes.filter((note) => note.id !== id)
+        )
+
+        setError('')
+      } catch (err) {
+        setError(err.message)
+      }
     },
-    [notes]
+    []
   )
 
   return (
@@ -139,7 +161,7 @@ function Notes() {
             value={form.body}
             onChange={handleChange}
             placeholder="Write your note"
-            className="h-[120px] resize-none border border-[#e6e6e6] px-4 py-3 text-lg outline-none placeholder:text-black/40 placeholder:italic focus:border-[#cf7d7d]"
+            className="h-[120px] w-full resize-none py-3 border border-[#e6e6e6] px-4 text-lg outline-none placeholder:text-black/40 placeholder:italic focus:border-[#cf7d7d]"
           />
 
           <button
