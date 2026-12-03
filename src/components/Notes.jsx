@@ -20,18 +20,23 @@ function Notes() {
     async function loadNotes() {
       try {
         const res = await fetch(API_URL + '/notes')
+
         if (!res.ok) {
           throw new Error('The server answered ' + res.status)
         }
+
         const data = await res.json()
+
         if (!ignore) setNotes(data)
       } catch (err) {
         if (!ignore) setError(err.message)
       }
+
       if (!ignore) setLoading(false)
     }
 
     loadNotes()
+
     return () => {
       ignore = true
     }
@@ -41,6 +46,7 @@ function Notes() {
     const id = setTimeout(() => {
       localStorage.setItem('draft', JSON.stringify(form))
     }, 1000)
+
     return () => clearTimeout(id)
   }, [form])
 
@@ -55,7 +61,7 @@ function Notes() {
     setForm({ ...form, [name]: value })
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const title = form.title.trim()
@@ -65,10 +71,26 @@ function Notes() {
       return
     }
 
-    const newNote = { id: Date.now(), title, body }
-    setNotes([...notes, newNote])
-    setForm({ title: '', body: '' })
-    titleRef.current.focus()
+    try {
+      const res = await fetch(API_URL + '/notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body }),
+      })
+
+      if (!res.ok) {
+        throw new Error('The server answered ' + res.status)
+      }
+
+      const newNote = await res.json()
+
+      setNotes((prevNotes) => [...prevNotes, newNote])
+      setForm({ title: '', body: '' })
+      setError('')
+      titleRef.current.focus()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   const handleDelete = useCallback(
@@ -86,7 +108,10 @@ function Notes() {
         </h1>
 
         <div>
-          <p className="mb-2 text-[13px] font-normal tracking-wide text-[#949494]">SEARCH</p>
+          <p className="mb-2 text-[13px] font-normal tracking-wide text-[#949494]">
+            SEARCH
+          </p>
+
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -96,7 +121,10 @@ function Notes() {
         </div>
 
         <form onSubmit={handleSubmit} className="grid gap-3">
-          <p className="text-[13px] font-normal tracking-wide text-[#949494]">NEW NOTE</p>
+          <p className="text-[13px] font-normal tracking-wide text-[#949494]">
+            NEW NOTE
+          </p>
+
           <input
             ref={titleRef}
             name="title"
@@ -105,13 +133,15 @@ function Notes() {
             placeholder="Title"
             className="h-[52px] w-full border border-[#e6e6e6] px-4 text-lg outline-none placeholder:text-black/40 placeholder:italic focus:border-[#cf7d7d]"
           />
+
           <textarea
             name="body"
             value={form.body}
             onChange={handleChange}
             placeholder="Write your note"
-            className="h-[120px] w-full resize-none py-3 border border-[#e6e6e6] px-4 text-lg outline-none placeholder:text-black/40 placeholder:italic focus:border-[#cf7d7d]"
+            className="h-[120px] resize-none border border-[#e6e6e6] px-4 py-3 text-lg outline-none placeholder:text-black/40 placeholder:italic focus:border-[#cf7d7d]"
           />
+
           <button
             type="submit"
             className="h-[50px] cursor-pointer bg-[#b83f45] text-[17px] font-normal text-white hover:bg-[#a33439]"
@@ -140,8 +170,14 @@ function Notes() {
           ))}
         </ul>
 
-        {loading && <p className="text-lg text-[#949494]">Loading notes...</p>}
-        {error && <p className="text-lg text-[#b83f45]">{error}</p>}
+        {loading && (
+          <p className="text-lg text-[#949494]">Loading notes...</p>
+        )}
+
+        {error && (
+          <p className="text-lg text-[#b83f45]">{error}</p>
+        )}
+
         {!loading && !error && filteredNotes.length === 0 && (
           <p className="text-lg text-[#949494]">No notes found</p>
         )}
